@@ -281,7 +281,7 @@
       <div class="hd-stat"><strong id="hd-vessels">9</strong><span>vessels in sound</span></div>
       <div class="hd-stat"><strong id="hd-whales">4</strong><span>whale reports (24h)</span></div>
       <span id="clock">--:--</span>
-      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.16</span>
+      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.17</span>
       <button class="settings-btn" onclick="document.getElementById('configModal').classList.add('open')">⚙ API Keys</button>
     </div>
   </header>
@@ -400,7 +400,7 @@
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const CURRENT_VERSION = 'v5.16';
+const CURRENT_VERSION = 'v5.17';
 const GITHUB_URL = 'https://wetzeltg.github.io/WetzelBoats/index.html';
 
 let aisKey = localStorage.getItem('aisKey') || '769a160fd5bdd97fb5a5a1a05f80e845b5e81a9c';
@@ -1182,12 +1182,12 @@ function rotateDaddyPhoto() {
 // Dates are fallbacks - app will try to look up actual times via AeroDataBox API
 const TRIPS = [
   {
-    arrive:    new Date('2026-07-22T22:45:00-07:00'),  // AS309 arrives SEA 10:45 PM PDT
-    depart:    new Date('2026-07-26T07:42:00-07:00'),  // AS295 departs SEA 7:42 AM PDT
-    arrFlight: 'AS309',
-    depFlight: 'AS295',
-    arrDate:   '2026-07-22',
-    depDate:   '2026-07-26',
+    arrive:    new Date('2026-10-31T10:21:00-07:00'),  // AS461 arrives SEA 10:21 AM PDT
+    depart:    new Date('2026-11-08T08:42:00-08:00'),  // AS380 departs SEA 8:42 AM PST
+    arrFlight: 'AS461',
+    depFlight: 'AS380',
+    arrDate:   '2026-10-31',
+    depDate:   '2026-11-08',
   },
 ];
 

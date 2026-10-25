@@ -69,8 +69,8 @@ Current hardcoded trips (update in `index.html` under `const TRIPS`):
 
 | Flight | Direction | Date & Time | Notes |
 |--------|-----------|-------------|-------|
-| AS 309 | FL → SEA | July 22, 2026 · 10:45 PM PDT | Arrives Seattle |
-| AS 295 | SEA → FL | July 26, 2026 · 7:42 AM PDT | Departs Seattle |
+| AS 461 | FL → SEA | October 31, 2026 · 10:21 AM PDT | Arrives Seattle |
+| AS 380 | SEA → FL | November 8, 2026 · 8:42 AM PST | Departs Seattle |
 
 Photos stored as `d1.jpg` through `d14.jpg`, rotate every 30 seconds with blurred backdrop fill technique.
 
@@ -218,6 +218,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.17 | Updated flight schedule for October/November 2026 trip |
 | v5.16 | Updated flight schedule for July 2026 trip |
 | v5.15 | Added PWA support (manifest.json and service worker) for fullscreen/installable support |
 | v5.13 | Added "Message in a Bottle" video feature to the roadmap |
