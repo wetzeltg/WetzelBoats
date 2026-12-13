@@ -19,8 +19,8 @@ A live maritime and wildlife dashboard for the southern Puget Sound, focused on 
 ### Interactive Map (center)
 - OpenStreetMap base layer centered on southern Puget Sound (zoom 11, centered at 47.3814, -122.4925)
 - Home location marker (house icon) visible in lower portion of default view
-- Custom top-down vessel icons that **rotate to face the ship's actual AIS heading**
-- Custom whale/orca silhouette icons placed at reported sighting locations
+- Custom vessel icons — currently side-view **Santa sleighs** (Christmas mode) that face right and flip to face left when the ship's AIS heading is westbound
+- Custom whale/orca silhouette icons placed at reported sighting locations (wearing **Santa hats** in Christmas mode)
 - Click any map icon to open a popup with details
 - Tap or hover a map icon → highlights the corresponding card in the side panel, and vice versa
 
@@ -29,32 +29,56 @@ Three sections stacked vertically, all visible without scrolling:
 
 **Weather · Tacoma** — compact single-line display: temperature, conditions, wind, humidity from Open-Meteo (no API key required, updates every 10 minutes)
 
-**Whale & Orca Sightings** — live reports from the Acartia API (aggregates Orca Network data for the Salish Sea). Shows species, location, time, pod identity (for orcas), and individual count. Filtered to last 72 hours and Puget Sound/Salish Sea geographic bounds. Cards sorted by distance from home, then by recency on ties. Orca cards have a black left border; whale cards have a gray left border. When there are no sightings, displays a **Dad Joke of the Day** instead ("No whales today — but here's a whale of a joke!") fetched from icanhazdadjoke.com, plus a link to orcanetwork.org.
+**Whale & Orca Sightings** — live reports from the Acartia API (aggregates Orca Network data for the Salish Sea). Shows species, location, time, pod identity (for orcas), and individual count. Filtered to last 72 hours and Puget Sound/Salish Sea geographic bounds. Cards sorted by distance from home, then by recency on ties. Orca cards have a black left border; whale cards have a gray left border. When there are no sightings, displays a **Dad Joke of the Day** instead ("No whales today — but here's a whale of a joke!") fetched from icanhazdadjoke.com — in Christmas mode it shows a Christmas joke ("here's a Christmas joke!"), plus a link to orcanetwork.org.
 
 **Daddy Countdown** — family feature showing Todd's travel schedule between Florida and Washington. Displays a rotating photo of Todd (14 photos, cycles every 30 seconds) with blurred backdrop fill. One of three states:
 - *Daddy is coming!* — countdown to next arrival at SEA, with flight number and date/time on same line
-- *Daddy is HOME!* — countdown to departure, with flight number
+- *Daddy is HOME!* — countdown to departure, with flight number. A trip can set an optional `hereHeadline` and `departNote` to announce the next trip (e.g. "🎄 Wetzel Christmas in Macungie!" / "We all fly to Macungie …")
 - *Miss you Daddy* — between trips
 
 ### Dad Joke Banner
 A full-width banner that slides up from the bottom of the screen every 2 minutes. Features:
 - Freshly fetched dad jokes from `icanhazdadjoke.com`.
+- In Christmas mode: Christmas jokes, "Christmas Dad Joke Alert" label, 🎅 icon, and extra bottom/right padding so the text stays clear of the Christmas lights.
 - Auto-dismisses after 20 seconds.
 - Deep indigo background matching the app's primary theme.
 
 ---
 
+## 🎄 Christmas Mode (temporary)
+
+Controlled by one switch near the top of the script:
+
+```javascript
+const CHRISTMAS_MODE = true;   // set to false after the holidays
+```
+
+When on:
+- **Blinking Christmas lights** around the full screen perimeter — a drooping wire with red/green/yellow/blue/pink bulbs that twinkle in three staggered groups. Redraws on window resize; clicks/taps pass through.
+- **Christmas jokes** in the whale panel and joke banner — a built-in list of 26 holiday dad jokes merged with icanhazdadjoke.com search results for "christmas", "santa" and "snowman" (fetched once, de-duplicated, never the same joke twice in a row).
+- Joke banner relabelled "Christmas Dad Joke Alert" with a 🎅 icon.
+
+The Santa sleigh vessel icons and Santa hats on whales are currently always on (not tied to the switch).
+
+---
+
 ## Map Icons
 
-### Vessels (top-down view, rotates to live AIS heading)
-| Status | Color | Details |
+### Vessels — Santa sleighs (side view)
+Side-view Santa sleigh: curled front, gold runners, Santa in his hat, sack of presents. The sleigh body keeps the status color so the map legend still applies. Sleighs don't rotate — they face right, and flip (mirror) to face left when the AIS heading is between 180° and 360°.
+
+| Status | Sleigh body color | Details |
 |--------|-------|---------|
-| Arriving | Blue | Pointed bow, parallel sides, flat stern + 4 wake lines |
-| Departing | Green | Same hull + 4 wake lines |
-| In port | Amber | Same hull + anchor symbol (no wake) |
-| Anchored/waiting | Purple | Same hull + faint drift wake + anchor symbol |
+| Arriving | Blue | Light-blue speed streaks behind |
+| Departing | Green | Light-green speed streaks behind |
+| In port | Amber | Small anchor beside the sleigh |
+| Anchored/waiting | Purple | Small anchor beside the sleigh |
+
+Defined by `SLEIGH()`, `TRAIL()` and `ANCHOR()` in `index.html`. (The original top-down rotating boat hulls were replaced in v5.18.)
 
 ### Marine Mammals (top-down silhouettes, all same base outline)
+All whale/orca icons wear a red Santa hat with white pompom (`SANTA_HAT` in `index.html`).
+
 | Species | Color | Distinguishing Features |
 |---------|-------|------------------------|
 | **Orca** | Black | White belly patch, white eye patches, white saddle patch, tall straight dorsal fin |
@@ -69,8 +93,8 @@ Current hardcoded trips (update in `index.html` under `const TRIPS`):
 
 | Flight | Direction | Date & Time | Notes |
 |--------|-----------|-------------|-------|
-| AS 461 | FL → SEA | October 31, 2026 · 10:21 AM PDT | Arrives Seattle |
-| AS 380 | SEA → FL | November 8, 2026 · 8:42 AM PST | Departs Seattle |
+| UA 2731 | FL → SEA | December 19, 2026 · 11:57 AM PST | Arrives Seattle |
+| AS 293 | SEA → EWR | December 25, 2026 · 10:08 AM PST (arr. 6:29 PM EST) | Family trip to Macungie for Wetzel Christmas — shown as the next-trip announcement |
 
 Photos stored as `d1.jpg` through `d14.jpg`, rotate every 30 seconds with blurred backdrop fill technique.
 
@@ -95,7 +119,7 @@ Every 2 minutes the app fetches the live `index.html` from GitHub with cache-bus
 | Whale/orca sightings | [Acartia.io](https://acartia.io) — aggregates Orca Network data | Yes (free, hardcoded) |
 | Weather | [Open-Meteo](https://open-meteo.com) | No |
 | Ship photos | MarineTraffic (by MMSI, public thumbnails) | No |
-| Dad jokes | [icanhazdadjoke.com](https://icanhazdadjoke.com) | No |
+| Dad jokes | [icanhazdadjoke.com](https://icanhazdadjoke.com) (random joke, or `/search` for Christmas terms in Christmas mode) + built-in Christmas list | No |
 | Namibia facts | Hardcoded curated list (20 facts) | No |
 | Map tiles | OpenStreetMap via Leaflet.js | No |
 
@@ -111,7 +135,10 @@ let aisKey = localStorage.getItem('aisKey') || 'YOUR_AIS_KEY';
 const ACARTIA_KEY = 'YOUR_ACARTIA_KEY';
 
 // Auto-refresh version detection
-const CURRENT_VERSION = 'v5.13';
+const CURRENT_VERSION = 'v5.18';
+
+// Christmas lights + Christmas jokes
+const CHRISTMAS_MODE = true;
 
 // GitHub Pages URL for version check
 const GITHUB_URL = 'https://wetzeltg.github.io/WetzelBoats/index.html';
@@ -143,6 +170,15 @@ Single-file static web app — no server, no build step.
 2. Bump `CURRENT_VERSION` in the JS
 3. GitHub Pages deploys in ~60 seconds
 4. Tablet detects new version within 2 minutes and reloads automatically
+
+### Previewing Locally Before Pushing
+Opening `index.html` by double-clicking shows "403 Access blocked" map tiles, because OpenStreetMap requires a Referer header and browsers send none for local files. Serve it instead:
+
+```
+cd <folder containing index.html>
+python3 -m http.server 8000
+```
+Then open `http://localhost:8000/index.html`. (The local copy will auto-reload every 2 minutes until its version matches the deployed one.)
 
 ### Keeping Screen On (Pixel Tablet)
 The app uses the **Wake Lock API** to request the screen stay on while the page is active. For guaranteed always-on behavior when plugged in:
@@ -218,6 +254,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.18 | Christmas mode: blinking Christmas lights around the screen, Christmas jokes (built-in + icanhazdadjoke search), side-view Santa sleigh vessel icons, Santa hats on whale/orca icons, joke banner padded clear of lights. Trip updated: UA2731 arrives SEA Dec 19, AS293 to Macungie Dec 25 shown as next-trip announcement |
 | v5.17 | Updated flight schedule for October/November 2026 trip |
 | v5.16 | Updated flight schedule for July 2026 trip |
 | v5.15 | Added PWA support (manifest.json and service worker) for fullscreen/installable support |
