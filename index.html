@@ -266,9 +266,25 @@
   .btn:hover{opacity:0.85}
   .btn-secondary{background:var(--surface2);color:var(--muted);border:1px solid var(--border2)}
   .btn-primary{background:var(--teal);color:#fff}
+
+  /* 🎄 CHRISTMAS LIGHTS (temporary — turn off with CHRISTMAS_MODE in the script) */
+  /* keep the joke banner text clear of the bottom/right light strings */
+  body.xmas .joke-banner{padding-bottom:18px;padding-right:12px}
+  #xmasLights{position:fixed;inset:0;pointer-events:none;z-index:10000;overflow:hidden}
+  #xmasLights svg.wire{position:absolute;inset:0;width:100%;height:100%}
+  .xbulb{position:absolute;width:9px;height:14px;margin:-2px 0 0 -4.5px;transform-origin:4.5px 2px;
+    border-radius:50% 50% 50% 50% / 40% 40% 60% 60%;animation:xblink 1.6s infinite ease-in-out}
+  .xbulb::before{content:"";position:absolute;top:-4px;left:2px;width:5px;height:5px;background:#3f3f46;border-radius:1px}
+  .xbulb.c0{background:#ef4444;--glow:#ef4444}.xbulb.c1{background:#22c55e;--glow:#22c55e}
+  .xbulb.c2{background:#facc15;--glow:#facc15}.xbulb.c3{background:#3b82f6;--glow:#3b82f6}
+  .xbulb.c4{background:#f472b6;--glow:#f472b6}
+  .xbulb.p1{animation-delay:-.53s}.xbulb.p2{animation-delay:-1.07s}
+  @keyframes xblink{0%,100%{opacity:1;box-shadow:0 0 6px 2px var(--glow),0 0 14px 4px var(--glow)}
+    50%{opacity:.25;box-shadow:none}}
 </style>
 </head>
 <body>
+<div id="xmasLights"></div>
 <div class="shell">
 
   <header>
@@ -281,7 +297,7 @@
       <div class="hd-stat"><strong id="hd-vessels">9</strong><span>vessels in sound</span></div>
       <div class="hd-stat"><strong id="hd-whales">4</strong><span>whale reports (24h)</span></div>
       <span id="clock">--:--</span>
-      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.17</span>
+      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.18</span>
       <button class="settings-btn" onclick="document.getElementById('configModal').classList.add('open')">⚙ API Keys</button>
     </div>
   </header>
@@ -400,7 +416,11 @@
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const CURRENT_VERSION = 'v5.17';
+const CURRENT_VERSION = 'v5.18';
+
+// 🎄 CHRISTMAS MODE — blinking lights + Christmas jokes. Set to false after the holidays.
+const CHRISTMAS_MODE = true;
+if (CHRISTMAS_MODE) document.body.classList.add('xmas');
 const GITHUB_URL = 'https://wetzeltg.github.io/WetzelBoats/index.html';
 
 let aisKey = localStorage.getItem('aisKey') || '769a160fd5bdd97fb5a5a1a05f80e845b5e81a9c';
@@ -466,11 +486,45 @@ homeMarker.addTo(map);
 // SVG ICON DEFINITIONS
 // ═══════════════════════════════════════
 
+// 🎄 Santa sleigh — side view, facing right. Body keeps the status color so the legend still works.
+function SLEIGH(fill, stroke) {
+  return `<circle cx="-17" cy="-6" r="8" fill="#a16207" stroke="#713f12" stroke-width="1"/>
+  <path d="M-21,-13 Q-17,-17 -13,-13" fill="none" stroke="#713f12" stroke-width="1.5"/>
+  <rect x="-13" y="-16" width="6" height="6" fill="#16a34a" stroke="#fef3c7" stroke-width="0.8" transform="rotate(-12,-10,-13)"/>
+  <circle cx="-3" cy="-5" r="7" fill="#dc2626"/>
+  <rect x="-10" y="-2" width="14" height="2.5" fill="#111"/>
+  <circle cx="0" cy="-15" r="4.2" fill="#fcd9b6"/>
+  <path d="M-2,-14 Q1,-7 5,-13 Z" fill="white"/>
+  <path d="M-4.5,-17 L4,-17 L-1,-26 Z" fill="#dc2626"/>
+  <circle cx="-1.5" cy="-26" r="1.8" fill="white"/>
+  <rect x="-5" y="-18.5" width="9.5" height="2.6" rx="1.3" fill="white"/>
+  <path d="M-28,10 L-28,-11 C-28,-19 -18,-19 -19,-12 C-19,-9 -22,-9 -22,-12 L-18,1 L8,1 C15,1 20,-6 25,-11 C29,-15 34,-11 31,-6 C26,2 18,10 8,10 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M-26,6 L10,6 C16,6 22,0 27,-6" fill="none" stroke="#fcd34d" stroke-width="1.6"/>
+  <line x1="-22" y1="10" x2="-22" y2="17" stroke="#f59e0b" stroke-width="2"/>
+  <line x1="-4" y1="10" x2="-4" y2="17" stroke="#f59e0b" stroke-width="2"/>
+  <line x1="12" y1="9" x2="12" y2="17" stroke="#f59e0b" stroke-width="2"/>
+  <path d="M-31,17 L22,17 C32,17 35,7 29,4 C24,2 21,8 26,10" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+// Motion streaks behind a moving sleigh
+function TRAIL(color) {
+  return `<line x1="-46" y1="-4" x2="-33" y2="-4" stroke="${color}" stroke-width="2.5" stroke-dasharray="5,3" stroke-linecap="round"/>
+  <line x1="-50" y1="4" x2="-33" y2="4" stroke="${color}" stroke-width="2.5" stroke-dasharray="6,3" stroke-linecap="round"/>
+  <line x1="-44" y1="12" x2="-33" y2="12" stroke="${color}" stroke-width="2.5" stroke-dasharray="4,3" stroke-linecap="round"/>`;
+}
+// Small anchor under a parked sleigh
+function ANCHOR(color) {
+  return `<g transform="translate(-36,8) scale(0.75)">
+  <circle cx="0" cy="-12" r="3.5" fill="none" stroke="${color}" stroke-width="2.2"/>
+  <line x1="0" y1="-8.5" x2="0" y2="8" stroke="${color}" stroke-width="2.5"/>
+  <line x1="-7" y1="-4" x2="7" y2="-4" stroke="${color}" stroke-width="2"/>
+  <path d="M -9,3 A 9,6 0 0,0 9,3" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+}
+
 const SVG_BOAT = {
-  arriving:  `<path d="M-5,38 Q-15,54 -17,70" fill="none" stroke="#93c5fd" stroke-width="3.5" stroke-dasharray="7,5" opacity="1" stroke-linecap="round"/> <path d="M-2,40 Q-8,56 -9,70" fill="none" stroke="#93c5fd" stroke-width="3.5" stroke-dasharray="5,6" opacity="1" stroke-linecap="round"/> <path d="M2,40 Q8,56 9,70" fill="none" stroke="#93c5fd" stroke-width="3.5" stroke-dasharray="5,6" opacity="1" stroke-linecap="round"/> <path d="M5,38 Q15,54 17,70" fill="none" stroke="#93c5fd" stroke-width="3.5" stroke-dasharray="7,5" opacity="1" stroke-linecap="round"/> <path d="M0,-46 C6,-38 12,-24 12,-4 L12,36 L-12,36 L-12,-4 C-12,-24 -6,-38 0,-46Z" fill="#2563eb" stroke="#1d4ed8" stroke-width="1"/> <rect x="-5" y="-4" width="10" height="18" rx="2" fill="#93c5fd"/> <line x1="0" y1="-46" x2="0" y2="-28" stroke="white" stroke-width="1.5" opacity="0.6"/>`,
-  departing: `<path d="M-5,38 Q-15,54 -17,70" fill="none" stroke="#86efac" stroke-width="3.5" stroke-dasharray="7,5" opacity="1" stroke-linecap="round"/> <path d="M-2,40 Q-8,56 -9,70" fill="none" stroke="#86efac" stroke-width="3.5" stroke-dasharray="5,6" opacity="1" stroke-linecap="round"/> <path d="M2,40 Q8,56 9,70" fill="none" stroke="#86efac" stroke-width="3.5" stroke-dasharray="5,6" opacity="1" stroke-linecap="round"/> <path d="M5,38 Q15,54 17,70" fill="none" stroke="#86efac" stroke-width="3.5" stroke-dasharray="7,5" opacity="1" stroke-linecap="round"/> <path d="M0,-46 C6,-38 12,-24 12,-4 L12,36 L-12,36 L-12,-4 C-12,-24 -6,-38 0,-46Z" fill="#16a34a" stroke="#15803d" stroke-width="1"/> <rect x="-5" y="-4" width="10" height="18" rx="2" fill="#86efac"/> <line x1="0" y1="-46" x2="0" y2="-28" stroke="white" stroke-width="1.5" opacity="0.6"/>`,
-  inport:    `<path d="M0,-46 C6,-38 12,-24 12,-4 L12,36 L-12,36 L-12,-4 C-12,-24 -6,-38 0,-46Z" fill="#d97706" stroke="#92400e" stroke-width="1"/> <rect x="-5" y="-4" width="10" height="18" rx="2" fill="#fcd34d"/> <line x1="0" y1="-46" x2="0" y2="-28" stroke="white" stroke-width="1.5" opacity="0.6"/> <circle cx="0" cy="46" r="4" fill="none" stroke="#92400e" stroke-width="2.2"/> <line x1="0" y1="50" x2="0" y2="66" stroke="#92400e" stroke-width="2.5"/> <line x1="-9" y1="54" x2="9" y2="54" stroke="#92400e" stroke-width="2"/> <path d="M -11,61 A 11,6 0 0,0 11,61" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/> <circle cx="-11" cy="61" r="3" fill="#92400e"/> <circle cx="11" cy="61" r="3" fill="#92400e"/>`,
-  anchored:  `<path d="M-3,38 Q-10,52 -12,65" fill="none" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="3,5" opacity="0.5"/> <path d="M3,38 Q10,52 12,65" fill="none" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="3,5" opacity="0.5"/> <path d="M0,-46 C6,-38 12,-24 12,-4 L12,36 L-12,36 L-12,-4 C-12,-24 -6,-38 0,-46Z" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/> <rect x="-5" y="-4" width="10" height="18" rx="2" fill="#c4b5fd"/> <line x1="0" y1="-46" x2="0" y2="-28" stroke="white" stroke-width="1.5" opacity="0.6"/> <circle cx="0" cy="46" r="4" fill="none" stroke="#5b21b6" stroke-width="2.2"/> <line x1="0" y1="50" x2="0" y2="66" stroke="#5b21b6" stroke-width="2.5"/> <line x1="-9" y1="54" x2="9" y2="54" stroke="#5b21b6" stroke-width="2"/> <path d="M -11,61 A 11,6 0 0,0 11,61" fill="none" stroke="#5b21b6" stroke-width="2.2" stroke-linecap="round"/> <circle cx="-11" cy="61" r="3" fill="#5b21b6"/> <circle cx="11" cy="61" r="3" fill="#5b21b6"/>`,
+  arriving:  TRAIL('#93c5fd') + SLEIGH('#2563eb', '#1d4ed8'),
+  departing: TRAIL('#86efac') + SLEIGH('#16a34a', '#15803d'),
+  inport:    ANCHOR('#92400e') + SLEIGH('#d97706', '#92400e'),
+  anchored:  ANCHOR('#5b21b6') + SLEIGH('#7c3aed', '#5b21b6'),
 };
 
 const SVG_WHALE = {
@@ -480,29 +534,22 @@ const SVG_WHALE = {
   default:   `<path fill="#8a9ba8" opacity="1.000000" stroke="none" d=" M369.546143,955.450195 C369.021698,955.387878 368.767548,955.304138 368.701416,955.381409 C364.995483,959.709167 358.865662,961.511780 356.350098,967.034424 C354.176910,971.805176 349.307159,973.184631 345.418182,975.615601 C343.637634,976.728638 341.464111,974.490112 340.281647,972.550903 C337.884552,968.619873 336.978119,964.276245 336.659698,959.720581 C335.319855,940.554260 342.026428,924.072693 353.633087,909.336670 C370.518555,887.898438 393.251801,874.562561 417.726196,863.755615 C433.398651,856.835327 449.955353,851.868835 464.553070,842.580994 C470.048157,839.084717 475.276886,835.287048 479.394257,830.098816 C488.206238,818.995056 489.874695,806.293274 484.544098,793.869507 C466.615631,752.084290 453.545563,708.870483 444.273010,664.441345 C437.953064,634.159424 433.503143,603.599243 430.552887,572.799866 C427.787750,543.933167 426.355591,515.028870 426.789581,486.031860 C426.818665,484.091431 427.320282,482.024353 425.897125,480.176331 C423.441498,479.486542 421.875305,481.312195 420.164581,482.436890 C404.628326,492.651245 391.327240,505.568604 377.819031,518.162231 C350.597534,543.540649 319.315857,560.884277 282.550140,567.739136 C272.017822,569.702820 261.378540,570.229370 250.769577,568.140625 C243.569382,566.723145 242.958984,565.450500 245.909988,558.804321 C254.830078,538.714722 269.907928,523.745178 286.681000,510.306061 C313.278351,488.995300 343.145508,473.203735 374.194427,459.569458 C390.809357,452.273468 407.661041,445.511688 424.471069,438.669006 C428.063660,437.206543 429.441864,434.935028 429.740906,431.149261 C433.538818,383.068604 442.543427,335.973389 456.673187,289.851807 C460.087830,278.705994 463.651245,267.616425 467.874939,256.751648 C468.739868,254.526688 468.586334,252.796463 467.340637,250.688034 C463.224976,243.722168 465.611847,237.761169 473.349243,235.031754 C478.182343,233.326843 479.361481,230.109711 476.849609,225.481689 C471.889374,216.342697 476.359619,206.932861 486.521606,205.828278 C489.799469,205.471985 491.097504,203.814499 492.350555,201.322845 C497.744080,190.598312 503.643097,180.163589 510.569916,170.339493 C511.125854,169.551010 511.894257,168.912308 512.505127,168.266190 C514.892212,168.580612 515.495483,170.512177 516.495056,171.952454 C523.061340,181.413895 528.835693,191.354050 533.916077,201.677994 C535.230164,204.348465 536.725220,205.517975 539.839844,205.888641 C549.298218,207.014297 553.956848,216.539474 549.534424,225.002029 C546.562439,230.689102 547.586426,233.314133 553.536865,235.262009 C560.435852,237.520386 563.083496,244.230362 559.119324,250.389969 C557.654358,252.666229 557.549988,254.388779 558.429077,256.790253 C572.819153,296.097778 583.245850,336.462921 590.059509,377.740845 C592.927856,395.117737 595.033875,412.619781 596.293335,430.198578 C596.614929,434.687012 598.328674,437.202881 602.765137,438.960022 C639.016052,453.317871 675.125977,468.037903 708.443420,488.631653 C730.355530,502.175751 751.104126,517.173157 767.357727,537.549011 C773.102478,544.750671 777.742310,552.594666 781.280151,561.130676 C782.840088,564.894348 781.900940,566.548279 777.997986,567.484009 C763.326477,571.001526 748.866394,569.304749 734.515381,565.855225 C699.208435,557.368835 669.681763,538.879395 643.726624,513.860168 C632.112061,502.664429 620.089478,491.797668 606.688599,482.651764 C604.791565,481.357056 602.977478,479.829529 600.494568,479.516815 C598.769775,481.355865 599.296082,483.627869 599.338196,485.684753 C599.825867,509.519958 598.922058,533.330261 597.093506,557.069397 C595.165588,582.096924 592.143494,607.037842 588.017456,631.811035 C582.714844,663.648682 575.760010,695.127075 566.381836,726.032776 C559.997192,747.073059 553.069702,767.933167 543.670227,787.860291 C538.457703,798.911072 536.762573,810.137146 541.647583,821.622192 C546.557800,833.166626 556.495544,839.717957 566.857727,845.664124 C578.324036,852.243713 590.868225,856.394226 602.995422,861.474609 C624.024353,870.284058 644.003174,880.853638 660.784241,896.559509 C674.956299,909.823303 685.654114,925.341064 688.697083,944.989136 C689.993591,953.360718 690.520142,961.947693 687.118530,970.104126 C684.477783,976.436218 681.874084,976.717346 676.419983,972.816040 C673.023621,970.386597 671.009033,967.212952 668.492737,964.339050 C665.778076,961.238586 661.805298,957.332214 657.863770,955.913818 C654.474060,954.694031 651.926819,953.272644 649.316650,951.008057 C646.419495,948.494202 643.136169,946.297729 639.042053,949.351013 C637.052673,950.834656 635.683777,949.052979 634.370667,947.791016 C631.874756,945.392334 629.507690,943.992859 627.358582,948.218323 C625.951355,950.985229 623.825195,950.152283 621.861084,948.951721 C618.304260,946.777710 614.972168,944.191528 610.478699,947.147156 C608.874268,948.202515 607.355957,946.805542 606.189697,945.500732 C604.042480,943.098389 601.349243,942.017395 598.143311,942.362061 C595.495667,942.646606 593.268188,941.536011 591.050537,940.369812 C588.612793,939.087769 586.366394,938.129761 583.762024,940.398315 C581.721252,942.176025 579.727417,940.373901 577.814758,939.437073 C573.566956,937.356384 570.161194,932.743408 564.289368,935.626282 C562.649719,936.431335 561.173035,934.061523 559.931519,932.773438 C557.856079,930.620056 555.832520,929.464233 553.028870,931.710876 C550.882080,933.431091 548.922363,932.403442 547.315308,930.671265 C544.602173,927.746765 542.297668,926.354370 537.486694,927.628723 C533.052917,928.803223 527.931885,925.695984 523.509338,923.334656 C519.649719,921.273987 516.595764,918.180664 512.939453,914.528381 C507.818268,920.816650 501.286194,924.912659 493.519409,926.791504 C487.590149,928.225830 480.390015,925.636230 476.129333,932.387451 C475.937042,932.692078 474.629211,932.740173 474.267456,932.422302 C469.923035,928.605652 467.122498,931.398376 464.238403,934.527039 C463.649597,935.165833 462.171265,935.806519 461.594910,935.505249 C456.886810,933.044250 453.688995,936.120361 450.327545,938.408020 C447.157471,940.565491 444.111176,942.589417 440.518433,939.215393 C440.189392,938.906555 439.478821,938.596863 439.158875,938.745850 C433.026031,941.602661 425.680786,941.047241 420.124695,945.397400 C418.603088,946.588684 417.082092,948.061401 415.287720,947.002991 C411.184326,944.582458 408.027527,946.449280 404.744690,948.626465 C402.227600,950.295959 399.897583,950.897583 398.295929,947.308716 C397.133148,944.703186 395.026733,945.110779 393.393372,946.624939 C390.609802,949.205750 388.387665,950.270935 384.298401,948.188965 C380.705383,946.359619 377.625519,950.033997 375.146515,952.699463 C373.661957,954.295654 372.616119,956.347534 369.546143,955.450195 M531.167480,552.206055 C528.415100,533.237061 524.082825,514.616089 518.735474,496.225952 C517.903259,493.364136 517.000549,490.432434 515.544983,487.864990 C513.702515,484.615173 511.301117,484.806885 509.731445,488.144714 C508.674835,490.391479 507.932037,492.803284 507.221252,495.192505 C498.852692,523.321777 493.951355,552.163940 489.186646,581.064819 C485.811981,601.534485 484.440033,622.048645 485.087006,642.740295 C485.244385,647.774292 485.690857,652.776550 488.759827,657.033569 C490.766907,659.817688 493.673126,661.195557 497.040894,660.511780 C500.412811,659.826965 500.446106,656.716370 500.575226,654.095154 C500.769470,650.150940 502.005432,646.504639 503.833038,643.163574 C509.425110,632.940552 514.555359,622.244751 527.804077,619.605408 C531.057739,618.957153 532.972595,615.979431 533.672546,612.701294 C534.260681,609.946533 534.636902,607.118774 534.798950,604.305542 C535.790771,587.087463 533.804810,570.058350 531.167480,552.206055 M501.323456,390.691559 C502.094177,384.340637 504.622955,378.956390 509.497070,374.617767 C511.925323,372.456268 513.704956,372.175049 516.347107,374.375000 C522.326050,379.353394 524.737244,385.796539 524.918640,393.277527 C525.003540,396.778320 525.467773,399.981445 529.052185,401.661163 C532.005554,403.045105 535.004150,404.332672 538.076050,405.704651 C540.091492,402.322876 537.784851,399.121033 537.995850,395.896118 C538.896362,382.131836 533.941772,370.250488 525.793701,359.556488 C523.252869,356.221771 520.842285,352.944550 519.311829,348.991638 C518.184204,346.079254 516.936462,342.637390 513.230530,342.415100 C509.162537,342.171112 507.894897,345.855438 506.357147,348.752136 C504.492310,352.265076 503.502258,356.508240 500.156403,358.863495 C492.028717,364.584900 489.206177,372.955444 488.279907,382.091583 C486.622772,398.436951 480.386749,412.549622 469.062500,424.434967 C463.545410,430.225464 461.839752,436.789490 464.184601,444.646332 C465.717133,449.781586 467.656158,454.690948 469.797821,459.572479 C471.862946,464.279572 474.128082,468.947449 474.269012,474.276123 C474.319702,476.191254 473.899536,478.695007 476.408691,479.337891 C478.957031,479.990723 480.998383,478.517914 482.164673,476.318420 C484.605560,471.715332 488.093933,467.900574 491.114075,463.730011 C495.925446,457.085938 497.763641,449.927490 492.819885,442.392944 C489.882446,437.916138 490.939117,433.550079 492.955078,429.121490 C495.733795,423.017181 499.812927,417.724884 503.479950,412.183807 C505.942383,408.462952 506.224518,404.832886 504.107056,400.967346 C502.485626,398.007324 501.442535,394.878693 501.323456,390.691559 M478.943268,544.485901 C478.697662,532.852600 478.008118,521.222656 478.903473,509.583252 C479.098541,507.047455 478.890228,504.268097 475.864288,503.442657 C472.608002,502.554443 471.097443,504.955231 469.816040,507.431335 C467.829285,511.270294 466.258392,515.419800 463.730103,518.864380 C457.361847,527.540588 457.411713,536.998474 458.894653,546.993530 C461.254852,562.901184 465.188324,578.728455 462.279633,595.027649 C462.064667,596.232300 461.730957,597.765442 463.821625,598.399902 C475.130157,582.564697 478.926025,564.570801 478.943268,544.485901 M547.850220,531.147522 C546.245483,541.969788 547.009705,552.718140 549.030884,563.396423 C549.438965,565.552246 549.484985,568.388733 552.585693,568.737732 C555.833496,569.103149 558.944885,568.597839 561.103577,565.754822 C561.799500,564.838318 562.445679,563.799744 562.791260,562.714050 C568.235535,545.610229 571.661011,528.745300 558.279968,513.255676 C555.038940,509.503967 553.347961,509.357697 550.584351,513.706970 C547.301697,518.873108 548.261353,524.625488 547.850220,531.147522 M533.210266,662.455383 C534.093445,658.583435 534.954895,654.573486 529.767639,653.103210 C524.299316,651.553467 519.173096,653.253540 514.545227,655.998169 C512.147095,657.420227 510.013458,659.840393 512.049622,663.091125 C515.467651,668.547974 529.358643,668.551147 533.210266,662.455383 M546.288269,417.587433 C542.565186,419.901917 542.677612,425.565338 546.552246,428.491760 C548.090698,429.653748 549.893372,430.425415 551.537598,428.899963 C553.037476,427.508362 553.221985,425.537323 552.035950,423.887238 C550.494507,421.742523 548.639587,419.823059 546.288269,417.587433 z"/> <ellipse cx="460" cy="320" rx="28" ry="16" fill="#c0cdd6" opacity="0.65" transform="rotate(20,460,320)"/> <ellipse cx="540" cy="360" rx="22" ry="12" fill="#c0cdd6" opacity="0.55" transform="rotate(-10,540,360)"/> <ellipse cx="475" cy="420" rx="24" ry="14" fill="#c0cdd6" opacity="0.6" transform="rotate(15,475,420)"/> <ellipse cx="545" cy="460" rx="20" ry="11" fill="#c0cdd6" opacity="0.5"/> <ellipse cx="490" cy="510" rx="26" ry="13" fill="#c0cdd6" opacity="0.55" transform="rotate(-8,490,510)"/> <ellipse cx="535" cy="550" rx="18" ry="10" fill="#c0cdd6" opacity="0.45"/> <ellipse cx="500" cy="600" rx="22" ry="12" fill="#c0cdd6" opacity="0.5" transform="rotate(12,500,600)"/> <ellipse cx="525" cy="650" rx="16" ry="9" fill="#c0cdd6" opacity="0.4"/> <circle cx="470" cy="380" r="5" fill="#b0c0cc" opacity="0.5"/> <circle cx="555" cy="400" r="4" fill="#b0c0cc" opacity="0.45"/> <circle cx="485" cy="470" r="5" fill="#b0c0cc" opacity="0.5"/> <circle cx="545" cy="520" r="4" fill="#b0c0cc" opacity="0.4"/> <path fill="#b8c8d4" opacity="0.35" stroke="none" d="M512,220 C522,260 528,320 526,380 C524,440 518,500 514,560 C510,620 508,680 510,740 C512,680 514,620 510,560 C506,500 500,440 498,380 C496,320 502,260 512,220 Z"/> <ellipse cx="512" cy="610" rx="14" ry="20" fill="#7a8b98" opacity="0.5"/> <ellipse cx="512" cy="650" rx="9" ry="7" fill="#7a8b98" opacity="0.45"/> <ellipse cx="512" cy="678" rx="7" ry="6" fill="#7a8b98" opacity="0.4"/> <ellipse cx="512" cy="702" rx="6" ry="5" fill="#7a8b98" opacity="0.35"/> <circle cx="476" cy="310" r="7" fill="#3a4a54" opacity="0.85"/> <circle cx="548" cy="310" r="7" fill="#3a4a54" opacity="0.85"/> <path fill="#7a8b98" opacity="0.4" stroke="none" d="M506,170 C508,185 512,195 512,195 C512,195 516,185 518,170 C516,175 512,180 512,180 C512,180 508,175 506,170 Z"/>`,
 };
 
-const BOAT_VIEWBOX = {
-  arriving:  '-30 -80 60 160',
-  departing: '-30 -80 60 160',
-  inport:    '-30 -80 60 160',
-  anchored:  '-30 -80 60 160',
-};
+const SLEIGH_VIEWBOX = '-52 -30 90 52';
 
+// Side-view sleighs don't rotate — they face right, and flip to face left when heading west
 function makeShipIcon(status, heading, highlighted) {
-  const vb = BOAT_VIEWBOX[status] || '-30 -60 60 120';
   const inner = SVG_BOAT[status] || SVG_BOAT.arriving;
-  const deg = (heading || 0);
+  const deg = ((heading ?? 0) % 360 + 360) % 360;
+  const faceLeft = heading != null && heading !== 511 && deg > 180 && deg < 360;
   const scale = highlighted ? 1.3 : 1.0;
   const glow = highlighted ? 'filter: drop-shadow(0 0 4px rgba(255,200,0,0.9));' : '';
-  // Fixed small display size — viewBox handles fitting all content incl. wakes
-  const w = Math.round(44 * scale);
-  const h = Math.round(52 * scale);
-  // Anchor at hull center (~40% down) not wake tip
-  const anchorY = Math.round(h * 0.4);
-  const html = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}"
-    style="transform:rotate(${deg}deg);transform-origin:center ${anchorY}px;${glow}">
+  const w = Math.round(52 * scale);
+  const h = Math.round(30 * scale);
+  const html = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SLEIGH_VIEWBOX}" width="${w}" height="${h}"
+    style="${faceLeft ? 'transform:scaleX(-1);' : ''}${glow}overflow:visible">
     ${inner}
   </svg>`;
-  return L.divIcon({ html, className:'', iconSize:[w,h], iconAnchor:[w/2, anchorY] });
+  return L.divIcon({ html, className:'', iconSize:[w,h], iconAnchor:[w/2, h/2] });
 }
 
 function isOrcaSpecies(species) {
@@ -512,6 +559,13 @@ function isHumpback(species) {
   return species && species.toLowerCase().includes('humpback');
 }
 
+// 🎅 Santa hat drawn on top of the whale's head (whale viewBox 0 0 1024 1024)
+const SANTA_HAT = `<g transform="rotate(12,512,250)">
+  <path d="M420,280 C430,190 470,110 560,70 C610,50 660,70 690,110 C640,100 600,120 590,170 C585,210 595,250 605,280 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="10"/>
+  <rect x="400" y="262" width="225" height="58" rx="29" fill="white" stroke="#d1d5db" stroke-width="8"/>
+  <circle cx="695" cy="118" r="38" fill="white" stroke="#d1d5db" stroke-width="8"/>
+</g>`;
+
 function makeWhaleIcon(species, highlighted) {
   const key = isOrcaSpecies(species) ? 'orca' : isHumpback(species) ? 'humpback' : 'gray';
   const inner = SVG_WHALE[key];
@@ -520,8 +574,8 @@ function makeWhaleIcon(species, highlighted) {
   const w = Math.round(40 * scale);
   const h = Math.round(40 * scale);
   const html = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="${w}" height="${h}"
-    style="${glow}">
-    ${inner}
+    style="${glow};overflow:visible">
+    ${inner}${SANTA_HAT}
   </svg>`;
   return L.divIcon({ html, className:'', iconSize:[w,h], iconAnchor:[w/2, h/2] });
 }
@@ -1182,12 +1236,15 @@ function rotateDaddyPhoto() {
 // Dates are fallbacks - app will try to look up actual times via AeroDataBox API
 const TRIPS = [
   {
-    arrive:    new Date('2026-10-31T10:21:00-07:00'),  // AS461 arrives SEA 10:21 AM PDT
-    depart:    new Date('2026-11-08T08:42:00-08:00'),  // AS380 departs SEA 8:42 AM PST
-    arrFlight: 'AS461',
-    depFlight: 'AS380',
-    arrDate:   '2026-10-31',
-    depDate:   '2026-11-08',
+    arrive:    new Date('2026-12-19T11:57:00-08:00'),  // UA2731 arrives SEA 11:57 AM PST
+    depart:    new Date('2026-12-25T10:08:00-08:00'),  // AS293 departs SEA 10:08 AM PST → EWR 6:29 PM EST
+    arrFlight: 'UA2731',
+    depFlight: 'AS293',
+    arrDate:   '2026-12-19',
+    depDate:   '2026-12-25',
+    // Next-trip announcement shown while Daddy is home
+    hereHeadline: '🎄 Wetzel Christmas in Macungie!',
+    departNote:   'We all fly to Macungie',
   },
 ];
 
@@ -1249,7 +1306,7 @@ function getDaddyState() {
     if (now >= trip.arrive && now < trip.depart) {
       // Daddy is HERE
       const diff = trip.depart - now;
-      return { state: 'here', diff, flight: trip.depFlight, depart: trip.depart };
+      return { state: 'here', diff, flight: trip.depFlight, depart: trip.depart, hereHeadline: trip.hereHeadline, departNote: trip.departNote };
     }
   }
   // Between trips or after all trips
@@ -1299,9 +1356,9 @@ function updateDaddy() {
   } else if (s.state === 'here') {
     label.className = 'daddy-state-label here';
     label.textContent = '🏠 Daddy is HOME!';
-    headline.textContent = "So happy you're here!";
+    headline.textContent = s.hereHeadline || "So happy you're here!";
     countdown.textContent = fmtCountdown(s.diff);
-    document.getElementById('daddySubText').textContent = 'Leaves ' + fmtDateTime(s.depart);
+    document.getElementById('daddySubText').textContent = (s.departNote || 'Leaves') + ' ' + fmtDateTime(s.depart);
     flightNum.textContent = '✈ ' + s.flight;
     flightNum.style.display = 'inline';
     emoji.textContent = '🥳';
@@ -1322,21 +1379,82 @@ function updateDaddy() {
 // ═══════════════════════════════════════
 let dadJoke = null;
 
+// Built-in Christmas dad jokes (used in CHRISTMAS_MODE, mixed with icanhazdadjoke search results)
+const XMAS_JOKES = [
+  ["What do you call an elf who sings?", "A wrapper."],
+  ["Why did the gingerbread man go to the doctor?", "He was feeling crummy."],
+  ["What do snowmen eat for breakfast?", "Frosted Flakes."],
+  ["What do you call Santa's helpers?", "Subordinate Clauses."],
+  ["How does a sheep say Merry Christmas?", "Fleece Navidad!"],
+  ["What's every parent's favorite Christmas carol?", "Silent Night."],
+  ["Why was the Christmas tree bad at knitting?", "It kept dropping its needles."],
+  ["What do you call a reindeer with no eyes?", "No idea."],
+  ["What do reindeer hang on their Christmas trees?", "Horn-aments."],
+  ["Why does Santa go down the chimney?", "Because it soots him."],
+  ["What did the ornament say to the Christmas tree?", "Quit hanging around!"],
+  ["Where do snowmen keep their money?", "In a snow bank."],
+  ["What did Adam say the day before Christmas?", "It's Christmas, Eve!"],
+  ["Why did Rudolph get a bad report card?", "He went down in history."],
+  ["How do you scare a snowman?", "With a hair dryer."],
+  ["What do you call an obnoxious reindeer?", "Rude-olph."],
+  ["What do elves learn in school?", "The elf-abet."],
+  ["Why don't Christmas trees care about the past?", "The present is beneath them."],
+  ["What's the best Christmas present?", "A broken drum. You just can't beat it."],
+  ["What do you call a cat on the beach at Christmas?", "Sandy Claws."],
+  ["What do you get if you eat Christmas decorations?", "Tinsel-itis."],
+  ["What does a snowman eat for lunch?", "An iceberger."],
+  ["What do you call Santa when he takes a break?", "Santa Pause."],
+  ["What do you call Santa living at the South Pole?", "A lost Claus."],
+  ["Why did Santa's sleigh need a mechanic?", "It had a bad case of rein-fall."],
+  ["What do orcas sing at Christmas?", "Whale-come Yule!"],
+].map(([setup, punchline]) => ({ setup, punchline }));
+
+let xmasJokePool = null;   // built-in + API results, filled once
+let lastJokeKey = null;
+
+function splitJoke(text) {
+  const m = text.match(/^(.+[.?!])\s+(.+)$/);
+  return m ? { setup: m[1], punchline: m[2] } : { setup: text, punchline: null };
+}
+
+async function loadXmasJokePool() {
+  const pool = [...XMAS_JOKES];
+  const seen = new Set(pool.map(j => j.setup.toLowerCase()));
+  for (const term of ['christmas', 'santa', 'snowman']) {
+    try {
+      const res = await fetch(`https://icanhazdadjoke.com/search?term=${term}&limit=30`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      for (const r of (data.results || [])) {
+        const j = splitJoke(r.joke);
+        const key = j.setup.toLowerCase();
+        if (!seen.has(key)) { seen.add(key); pool.push(j); }
+      }
+    } catch(e) { /* built-in list still works offline */ }
+  }
+  xmasJokePool = pool;
+}
+
 async function fetchDadJoke() {
+  if (CHRISTMAS_MODE) {
+    if (!xmasJokePool) await loadXmasJokePool();
+    let j;
+    do { j = xmasJokePool[Math.floor(Math.random() * xmasJokePool.length)]; }
+    while (xmasJokePool.length > 1 && j.setup === lastJokeKey);
+    lastJokeKey = j.setup;
+    dadJoke = j;
+    renderWhales();
+    return;
+  }
   try {
     const res = await fetch('https://icanhazdadjoke.com/', {
       headers: { 'Accept': 'application/json' }
     });
     if (!res.ok) throw new Error();
     const data = await res.json();
-    dadJoke = data.joke;
-    // Split into setup/punchline on punctuation if possible
-    const match = dadJoke.match(/^(.+[.?!])\s+(.+)$/);
-    if (match) {
-      dadJoke = { setup: match[1], punchline: match[2] };
-    } else {
-      dadJoke = { setup: dadJoke, punchline: null };
-    }
+    dadJoke = splitJoke(data.joke);
   } catch(e) {
     dadJoke = { setup: "Why don't scientists trust atoms?", punchline: "Because they make up everything!" };
   }
@@ -1347,7 +1465,7 @@ function dadJokeHTML() {
   const setup     = dadJoke ? dadJoke.setup    : '...loading a whale of a joke...';
   const punchline = dadJoke ? dadJoke.punchline : null;
   return `<div class="dadjoke-card">
-    <div class="dadjoke-header">🐳 No whales reported today — but here's a whale of a joke!</div>
+    <div class="dadjoke-header">${CHRISTMAS_MODE ? "🎄 No whales reported today — but here's a Christmas joke!" : "🐳 No whales reported today — but here's a whale of a joke!"}</div>
     <div class="dadjoke-setup">${setup}</div>
     ${punchline ? `<div class="dadjoke-punchline">${punchline} 😄</div>` : ''}
     <div style="margin-top:8px;font-size:10px;font-family:var(--mono);color:var(--dim);">
@@ -1369,6 +1487,10 @@ async function showJokeBanner() {
   if (!dadJoke) return;
   const text = dadJoke.punchline ? `${dadJoke.setup} ${dadJoke.punchline}` : dadJoke.setup;
   document.getElementById('jokeBannerText').textContent = text;
+  if (CHRISTMAS_MODE) {
+    document.querySelector('.joke-label').textContent = 'Christmas Dad Joke Alert';
+    document.querySelector('.joke-banner-icon').textContent = '🎅';
+  }
   const banner = document.getElementById('jokeBanner');
   banner.classList.add('visible');
   clearTimeout(jokeBannerTimer);
@@ -1433,6 +1555,47 @@ setInterval(()=>{
     updateMapMarkers();
   }
 },15000);
+
+// ═══════════════════════════════════════
+// 🎄 CHRISTMAS LIGHTS — blinking string around the screen edge
+// Controlled by CHRISTMAS_MODE at the top of the script
+// ═══════════════════════════════════════
+
+function drawXmasLights() {
+  const box = document.getElementById('xmasLights');
+  if (!box) return;
+  if (!CHRISTMAS_MODE) { box.remove(); return; }
+  const W = window.innerWidth, H = window.innerHeight;
+  const GAP = 34, SAG = 6, INSET = 3;
+  // Walk the perimeter clockwise; each segment gives a drooping wire and bulbs hanging inward
+  const sides = [
+    { x0:0, y0:INSET, x1:W, y1:INSET, rot:0,   nx:0,  ny:1 },   // top
+    { x0:W-INSET, y0:0, x1:W-INSET, y1:H, rot:90,  nx:-1, ny:0 }, // right
+    { x0:W, y0:H-INSET, x1:0, y1:H-INSET, rot:180, nx:0,  ny:-1 }, // bottom
+    { x0:INSET, y0:H, x1:INSET, y1:0, rot:270, nx:1,  ny:0 },   // left
+  ];
+  let wire = '', bulbs = '', i = 0;
+  for (const sd of sides) {
+    const len = Math.hypot(sd.x1 - sd.x0, sd.y1 - sd.y0);
+    const n = Math.max(1, Math.round(len / GAP));
+    const dx = (sd.x1 - sd.x0) / n, dy = (sd.y1 - sd.y0) / n;
+    wire += `M${sd.x0},${sd.y0} `;
+    for (let k = 0; k < n; k++) {
+      const ax = sd.x0 + dx * k, ay = sd.y0 + dy * k;
+      const mx = ax + dx / 2 + sd.nx * SAG * 2, my = ay + dy / 2 + sd.ny * SAG * 2;
+      wire += `Q${mx},${my} ${ax + dx},${ay + dy} `;
+      // bulb hangs from the low point of each droop
+      const bx = ax + dx / 2 + sd.nx * SAG, by = ay + dy / 2 + sd.ny * SAG;
+      bulbs += `<div class="xbulb c${i % 5} p${i % 3}" style="left:${bx}px;top:${by}px;transform:rotate(${sd.rot}deg)"></div>`;
+      i++;
+    }
+  }
+  box.innerHTML = `<svg class="wire" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <path d="${wire}" fill="none" stroke="#1f2937" stroke-width="2"/></svg>${bulbs}`;
+}
+drawXmasLights();
+let xmasResizeT;
+window.addEventListener('resize', () => { clearTimeout(xmasResizeT); xmasResizeT = setTimeout(drawXmasLights, 150); });
 </script>
 </body>
 </html>
