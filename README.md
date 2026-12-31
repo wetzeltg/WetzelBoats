@@ -97,10 +97,11 @@ Current hardcoded trips (update in `index.html` under `const TRIPS`):
 |--------|-----------|-------------|-------|
 | UA 2731 | FL → SEA | December 19, 2026 · 11:57 AM PST | Arrives Seattle |
 | AS 293 | SEA → EWR | December 25, 2026 · 10:08 AM PST (arr. 6:29 PM EST) | Family trip to Macungie for Wetzel Christmas — shown as the next-trip announcement |
+| AS 380 | SEA → MCO | January 1, 2027 · 8:40 AM PST (arr. 5:13 PM EST) | Departs Seattle for Florida. Return from Macungie isn't tracked, so this trip counts as "home" from Dec 25 (`arrFlight: null`) |
 
 Photos stored as `d1.jpg` through `d14.jpg`, rotate every 30 seconds with blurred backdrop fill technique.
 
-To add trips: edit `const TRIPS` in `index.html`.
+To add trips: edit `const TRIPS` in `index.html`. `arrFlight`/`depFlight` can be `null` for a flight that isn't tracked; the AeroDataBox lookup skips it.
 To add photos: upload to repo and update `Array.from({length:14}...)` count.
 
 ---
@@ -137,7 +138,7 @@ let aisKey = localStorage.getItem('aisKey') || 'YOUR_AIS_KEY';
 const ACARTIA_KEY = 'YOUR_ACARTIA_KEY';
 
 // Auto-refresh version detection
-const CURRENT_VERSION = 'v5.21';
+const CURRENT_VERSION = 'v5.22';
 
 // Ship feed (Open Waters AIS, no token)
 const AIS_FEED_OFFLINE = false;
@@ -261,6 +262,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.22 | Daddy Countdown: added AS380 SEA→MCO Jan 1, 2027 8:40 AM; flight-time lookup skips untracked (`null`) flights |
 | v5.21 | Auto-update now reloads with a cache-busting `?v=` so devices pick up a new version on the first try instead of reloading the browser's saved copy |
 | v5.20 | Ship feed switched to Open Waters AIS free no-token stream (`/v1/stream`, bbox subscribe with snapshot); translator keeps existing parsing; data credit shown under ship list; 15 s reconnect delay |
 | v5.19 | aisstream.io shut down 31 Dec 2026: added `AIS_FEED_OFFLINE` switch — stops reconnect attempts, header shows "Ship feed offline", left panel explains the outage, AISStream key banner hidden |

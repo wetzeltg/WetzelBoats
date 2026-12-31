@@ -297,7 +297,7 @@
       <div class="hd-stat"><strong id="hd-vessels">9</strong><span>vessels in sound</span></div>
       <div class="hd-stat"><strong id="hd-whales">4</strong><span>whale reports (24h)</span></div>
       <span id="clock">--:--</span>
-      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.21</span>
+      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.22</span>
       <button class="settings-btn" onclick="document.getElementById('configModal').classList.add('open')">⚙ API Keys</button>
     </div>
   </header>
@@ -416,7 +416,7 @@
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const CURRENT_VERSION = 'v5.21';
+const CURRENT_VERSION = 'v5.22';
 
 // 🚢 SHIP FEED — aisstream.io shut down on 31 Dec 2026. Since v5.20 the app uses the
 // free, no-token Open Waters AIS stream (wss://ais.openwaters.io/v1/stream).
@@ -1308,13 +1308,22 @@ const TRIPS = [
     hereHeadline: '🎄 Wetzel Christmas in Macungie!',
     departNote:   'We all fly to Macungie',
   },
+  {
+    // Back in Seattle after Macungie (return flight not tracked) → flying home to Florida
+    arrive:    new Date('2026-12-25T10:08:00-08:00'),
+    depart:    new Date('2027-01-01T08:40:00-08:00'),  // AS380 departs SEA 8:40 AM PST → MCO 5:13 PM EST
+    arrFlight: null,
+    depFlight: 'AS380',
+    arrDate:   null,
+    depDate:   '2027-01-01',
+  },
 ];
 
 // AeroDataBox free tier: 150 calls/month, no key needed for scheduled times
 // Fetches actual scheduled arrival/departure times for each flight
 async function enrichFlightTimes() {
   for (const trip of TRIPS) {
-    try {
+    if (trip.arrFlight) try {
       // Fetch arrival flight to SEA
       const arrRes = await fetch(
         `https://aerodatabox.p.rapidapi.com/flights/number/${trip.arrFlight}/${trip.arrDate}`,
@@ -1333,7 +1342,7 @@ async function enrichFlightTimes() {
       }
     } catch(e) { /* use fallback date */ }
 
-    try {
+    if (trip.depFlight) try {
       // Fetch departure flight from SEA
       const depRes = await fetch(
         `https://aerodatabox.p.rapidapi.com/flights/number/${trip.depFlight}/${trip.depDate}`,
