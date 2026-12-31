@@ -14,9 +14,11 @@ A live maritime and wildlife dashboard for the southern Puget Sound, focused on 
 - Live AIS (Automatic Identification System) feed of all commercial vessels in southern Puget Sound
 - Vessels categorized as **Arriving**, **Departing**, **In Port** (docked at Port of Tacoma terminals), or **Anchored/Waiting** (at anchor in the water awaiting a berth)
 - Ship cards show vessel name, photo (from MarineTraffic), type, flag, origin/destination, and speed
+- **Photos load lazily:** a card's photo is requested only when the card scrolls into view, at most 3 at a time (`PHOTO_MAX_CONCURRENT`). Requesting every photo at once (800+ vessels from Open Waters) got the home network temporarily banned by MarineTraffic (Cloudflare error 1015, "You are being rate limited").
+- **Cards update in place:** each vessel's card is built once and only its text is refreshed when data changes, so photos are never re-downloaded when the list refreshes
 - All vessels sorted by distance from home (4910 La Hal Da Ave NE, Tacoma WA 98422)
 - Stats strip always visible at top: Arriving / Departing / In Port / In Sound / Anchored counts
-- Collapsible debug strip showing raw AIS data for troubleshooting
+- Collapsible debug strip showing raw AIS data for troubleshooting — pinned under the stats strip so it never scrolls off
 
 ### Interactive Map (center)
 - OpenStreetMap base layer centered on southern Puget Sound (zoom 11, centered at 47.3814, -122.4925)
@@ -138,7 +140,7 @@ let aisKey = localStorage.getItem('aisKey') || 'YOUR_AIS_KEY';
 const ACARTIA_KEY = 'YOUR_ACARTIA_KEY';
 
 // Auto-refresh version detection
-const CURRENT_VERSION = 'v5.22';
+const CURRENT_VERSION = 'v5.23';
 
 // Ship feed (Open Waters AIS, no token)
 const AIS_FEED_OFFLINE = false;
@@ -262,6 +264,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.23 | Ship photos lazy-load as cards scroll into view (max 3 at once) after MarineTraffic rate-limit ban; ship cards built once and updated in place; debug strip pinned above the ship list |
 | v5.22 | Daddy Countdown: added AS380 SEA→MCO Jan 1, 2027 8:40 AM; flight-time lookup skips untracked (`null`) flights |
 | v5.21 | Auto-update now reloads with a cache-busting `?v=` so devices pick up a new version on the first try instead of reloading the browser's saved copy |
 | v5.20 | Ship feed switched to Open Waters AIS free no-token stream (`/v1/stream`, bbox subscribe with snapshot); translator keeps existing parsing; data credit shown under ship list; 15 s reconnect delay |
@@ -337,6 +340,7 @@ Free options found (as of 31 Dec 2026):
 
 ## Known Limitations
 
+- **Ship photos** — MarineTraffic rate-limits heavy use (Cloudflare 1015 ban, temporary); photos load lazily to stay under it. Photos that fail while banned show the placeholder until the page reloads
 - **Ship feed** — Open Waters AIS anonymous stream: max 2 devices open at once per network, Puget Sound coverage depends on local receivers
 - **Cargo data** — AIS does not transmit cargo contents; ship type gives a general indicator
 - **Vessel enrichment** — VesselFinder/MyShipTracking lookups via CORS proxy are best-effort

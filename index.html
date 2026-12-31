@@ -297,7 +297,7 @@
       <div class="hd-stat"><strong id="hd-vessels">9</strong><span>vessels in sound</span></div>
       <div class="hd-stat"><strong id="hd-whales">4</strong><span>whale reports (24h)</span></div>
       <span id="clock">--:--</span>
-      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.22</span>
+      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.23</span>
       <button class="settings-btn" onclick="document.getElementById('configModal').classList.add('open')">⚙ API Keys</button>
     </div>
   </header>
@@ -310,13 +310,14 @@
       <div class="stat-cell"><div class="stat-n teal"  id="s-total">9</div><div class="stat-l">In sound</div></div>
       <div class="stat-cell" style="border-right:none"><div class="stat-n" style="color:var(--purple)" id="s-anch">0</div><div class="stat-l">Anchored</div></div>
     </div>
-    <div class="panel-scroll">
-      <div id="debugWrap" style="border-bottom:1px solid var(--border);">
-        <div onclick="toggleDebug()" style="padding:5px 14px;font-size:10px;font-family:var(--mono);color:var(--dim);cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--surface2);">
-          <span>🔧 Debug info</span><span id="debugArrow">▼ show</span>
-        </div>
-        <div id="debugPanel" style="font-size:10px;font-family:monospace;padding:8px 12px;background:#fffbeb;color:#92400e;display:none;max-height:220px;overflow-y:auto;"></div>
+    <!-- Debug strip sits outside the scrolling list so it is always visible -->
+    <div id="debugWrap" style="border-bottom:1px solid var(--border);flex-shrink:0;">
+      <div onclick="toggleDebug()" style="padding:5px 14px;font-size:10px;font-family:var(--mono);color:var(--dim);cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--surface2);">
+        <span>🔧 Debug info</span><span id="debugArrow">▼ show</span>
       </div>
+      <div id="debugPanel" style="font-size:10px;font-family:monospace;padding:8px 12px;background:#fffbeb;color:#92400e;display:none;max-height:220px;overflow-y:auto;"></div>
+    </div>
+    <div class="panel-scroll">
       <div id="vesselList"></div>
     </div>
   </div>
@@ -416,7 +417,7 @@
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const CURRENT_VERSION = 'v5.22';
+const CURRENT_VERSION = 'v5.23';
 
 // 🚢 SHIP FEED — aisstream.io shut down on 31 Dec 2026. Since v5.20 the app uses the
 // free, no-token Open Waters AIS stream (wss://ais.openwaters.io/v1/stream).
@@ -675,13 +676,106 @@ function renderVessels() {
   unknown.forEach(v=>{ v.status='arriving'; allSorted.push(v); });
   allSorted.sort((a,b)=>distFromHome(a)-distFromHome(b));
 
-  let html = '';
-  allSorted.forEach(v=>html+=cardHTML(v));
-  if (!html) html = AIS_FEED_OFFLINE ? FEED_OFFLINE_MSG
-                  : `<div style="padding:20px 14px;font-size:12px;color:var(--dim);">Waiting for vessel data...</div>`;
-  if (allSorted.length && aisAttributions.size)
-    html += `<div style="padding:10px 14px 16px 24px;font-size:10px;color:var(--dim);">Ship data: ${[...aisAttributions].join(' · ')}</div>`;
-  document.getElementById('vesselList').innerHTML = html;
+  syncVesselList(allSorted);
+}
+
+// ── Ship list: cards are created once per vessel and updated in place, so photos are
+//    never re-requested when the list refreshes (it refreshes up to once a second).
+const cardCache = new Map();   // mmsi → { el, key }
+let lastOrder = '';
+
+function syncVesselList(list) {
+  const box = document.getElementById('vesselList');
+  if (!list.length) {
+    cardCache.clear(); lastOrder = '';
+    box.innerHTML = AIS_FEED_OFFLINE ? FEED_OFFLINE_MSG
+      : `<div style="padding:20px 14px;font-size:12px;color:var(--dim);">Waiting for vessel data...</div>`;
+    return;
+  }
+  if (!box.querySelector('.ship-card')) box.innerHTML = '';   // clear "waiting"/offline message
+
+  const keep = new Set();
+  for (const v of list) {
+    keep.add(v.mmsi);
+    const key = cardKey(v);
+    let c = cardCache.get(v.mmsi);
+    if (!c) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = cardHTML(v);
+      const el = tmp.firstChild;
+      c = { el, key };
+      cardCache.set(v.mmsi, c);
+      const img = el.querySelector('img.ship-photo[data-src]');
+      if (img) photoObserver.observe(img);
+    } else if (c.key !== key) {
+      updateCard(c.el, v);
+      c.key = key;
+    }
+  }
+  // Remove cards for vessels no longer in the list
+  for (const [mmsi, c] of cardCache) {
+    if (!keep.has(mmsi)) { c.el.remove(); cardCache.delete(mmsi); }
+  }
+  // Re-order only when the order actually changed (moving a node keeps its loaded photo)
+  const order = list.map(v => v.mmsi).join(',');
+  if (order !== lastOrder) {
+    list.forEach(v => box.appendChild(cardCache.get(v.mmsi).el));
+    lastOrder = order;
+  }
+  // Data credit line at the bottom
+  let credit = document.getElementById('aisCredit');
+  if (aisAttributions.size) {
+    if (!credit) {
+      credit = document.createElement('div'); credit.id = 'aisCredit';
+      credit.style.cssText = 'padding:10px 14px 16px 24px;font-size:10px;color:var(--dim);';
+    }
+    credit.textContent = 'Ship data: ' + [...aisAttributions].join(' · ');
+    box.appendChild(credit);
+  }
+}
+
+// Everything shown on a card except the photo — if this changes, the card text is refreshed
+function cardKey(v) {
+  return [v.status, v.name, v.shipType, v.flag, v.origin, v.destination, v.eta, v.speed, v.arrivedAgo].join('|');
+}
+
+function updateCard(el, v) {
+  const fresh = document.createElement('div');
+  fresh.innerHTML = cardHTML(v);
+  const nf = fresh.firstChild;
+  const hl = el.classList.contains('highlighted');
+  el.className = nf.className + (hl ? ' highlighted' : '');
+  el.querySelector('.photo-badge').replaceWith(nf.querySelector('.photo-badge'));
+  el.querySelector('.ship-body').replaceWith(nf.querySelector('.ship-body'));
+  const lbl = el.querySelector('.photo-placeholder .ship-type-label');   // placeholder learns the type
+  if (lbl) lbl.textContent = v.shipType || 'Vessel';
+}
+
+// ── 1. Lazy photos: a card's photo is requested only when the card scrolls into view,
+//    and at most 3 photos download at once. (Requesting all of them at once got the
+//    network temporarily banned by MarineTraffic — Cloudflare error 1015.)
+const PHOTO_MAX_CONCURRENT = 3;
+const photoQueue = [];
+let photoActive = 0;
+
+const photoObserver = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (e.isIntersecting) { photoObserver.unobserve(e.target); photoQueue.push(e.target); }
+  }
+  pumpPhotos();
+}, { root: document.querySelector('#vesselPanel .panel-scroll'), rootMargin: '150px 0px' });
+
+function pumpPhotos() {
+  while (photoActive < PHOTO_MAX_CONCURRENT && photoQueue.length) {
+    const img = photoQueue.shift();
+    if (!img.isConnected || !img.dataset.src) continue;
+    photoActive++;
+    const done = () => { photoActive--; pumpPhotos(); };
+    img.addEventListener('load', done, { once:true });
+    img.addEventListener('error', done, { once:true });
+    img.src = img.dataset.src;
+    delete img.dataset.src;
+  }
 }
 
 function esc(s) { return (s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
@@ -712,7 +806,7 @@ function cardHTML(v) {
   const etaVal    = v.status==='inport'?(v.arrivedAgo||'\u2014'):(v.eta?v.eta+(v.speed?' \u00b7 '+v.speed+' kn':''):(v.speed!=null?v.speed+' kn':'\u2014'));
   const photoHTML = noPhotoMMSI.has(v.mmsi)
     ? '<div class="photo-placeholder">'+shipSVG(v.shipType)+'<div class="ship-type-label">'+(v.shipType||'Vessel')+'</div></div>'
-    : '<img class="ship-photo" src="'+getPhotoUrl(v.mmsi)+'" alt="'+esc(v.name)+'" onerror="handlePhotoError(this,\''+v.mmsi+'\',\''+esc(v.shipType||'')+'\')">';
+    : '<img class="ship-photo" data-src="'+getPhotoUrl(v.mmsi)+'" alt="'+esc(v.name)+'" onerror="handlePhotoError(this,\''+v.mmsi+'\',\''+esc(v.shipType||'')+'\')">';
   return '<div class="ship-card '+v.status+'" data-mmsi="'+v.mmsi+'"'
     +' onclick="focusVessel(\''+v.mmsi+'\')"'
     +' onmouseenter="highlightVessel(\''+v.mmsi+'\')"'
