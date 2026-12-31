@@ -107,7 +107,7 @@ To add photos: upload to repo and update `Array.from({length:14}...)` count.
 
 ## Auto-Refresh on Deployment
 
-Every 2 minutes the app fetches the live `index.html` from GitHub with cache-busting, compares the version number to `CURRENT_VERSION`, and hard-reloads if they differ. Network errors are silently ignored.
+Every 2 minutes the app fetches the live `index.html` from GitHub with cache-busting, compares the version number to `CURRENT_VERSION`, and if they differ loads the page again with `?v=<new version>` added to the address. The query string makes the browser fetch a fresh copy instead of reusing its saved one (GitHub Pages lets browsers cache the page for several minutes, so a plain reload could bring back the old version). Network errors are silently ignored.
 
 **Important:** Always bump `CURRENT_VERSION` (e.g. `v5.2` → `v5.3`) with each deployment for detection to trigger correctly.
 
@@ -137,7 +137,7 @@ let aisKey = localStorage.getItem('aisKey') || 'YOUR_AIS_KEY';
 const ACARTIA_KEY = 'YOUR_ACARTIA_KEY';
 
 // Auto-refresh version detection
-const CURRENT_VERSION = 'v5.20';
+const CURRENT_VERSION = 'v5.21';
 
 // Ship feed (Open Waters AIS, no token)
 const AIS_FEED_OFFLINE = false;
@@ -261,6 +261,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.21 | Auto-update now reloads with a cache-busting `?v=` so devices pick up a new version on the first try instead of reloading the browser's saved copy |
 | v5.20 | Ship feed switched to Open Waters AIS free no-token stream (`/v1/stream`, bbox subscribe with snapshot); translator keeps existing parsing; data credit shown under ship list; 15 s reconnect delay |
 | v5.19 | aisstream.io shut down 31 Dec 2026: added `AIS_FEED_OFFLINE` switch — stops reconnect attempts, header shows "Ship feed offline", left panel explains the outage, AISStream key banner hidden |
 | v5.18 | Christmas mode: blinking Christmas lights around the screen, Christmas jokes (built-in + icanhazdadjoke search), side-view Santa sleigh vessel icons, Santa hats on whale/orca icons, joke banner padded clear of lights. Trip updated: UA2731 arrives SEA Dec 19, AS293 to Macungie Dec 25 shown as next-trip announcement |

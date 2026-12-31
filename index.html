@@ -297,7 +297,7 @@
       <div class="hd-stat"><strong id="hd-vessels">9</strong><span>vessels in sound</span></div>
       <div class="hd-stat"><strong id="hd-whales">4</strong><span>whale reports (24h)</span></div>
       <span id="clock">--:--</span>
-      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.20</span>
+      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.21</span>
       <button class="settings-btn" onclick="document.getElementById('configModal').classList.add('open')">⚙ API Keys</button>
     </div>
   </header>
@@ -416,7 +416,7 @@
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const CURRENT_VERSION = 'v5.20';
+const CURRENT_VERSION = 'v5.21';
 
 // 🚢 SHIP FEED — aisstream.io shut down on 31 Dec 2026. Since v5.20 the app uses the
 // free, no-token Open Waters AIS stream (wss://ais.openwaters.io/v1/stream).
@@ -1584,8 +1584,12 @@ async function checkForUpdate() {
     const deployedVersion = match[1];
     if (deployedVersion !== CURRENT_VERSION) {
       console.log(`New version detected: ${deployedVersion} (running ${CURRENT_VERSION}). Reloading...`);
+      // Load the new version with a cache-busting ?v= so the browser can't hand back
+      // its saved copy of the old page (a plain reload can, for ~10 min on GitHub Pages)
+      const fresh = new URL(window.location.href);
+      fresh.searchParams.set('v', deployedVersion);
       // Small delay so any in-flight AIS messages finish
-      setTimeout(() => window.location.reload(true), 2000);
+      setTimeout(() => window.location.replace(fresh.toString()), 2000);
     }
   } catch(e) {
     // Silently ignore network errors — don't disrupt the app
