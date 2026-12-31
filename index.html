@@ -297,7 +297,7 @@
       <div class="hd-stat"><strong id="hd-vessels">9</strong><span>vessels in sound</span></div>
       <div class="hd-stat"><strong id="hd-whales">4</strong><span>whale reports (24h)</span></div>
       <span id="clock">--:--</span>
-      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.19</span>
+      <span style="font-size:10px;font-family:var(--mono);color:#9ca3af;">v5.20</span>
       <button class="settings-btn" onclick="document.getElementById('configModal').classList.add('open')">⚙ API Keys</button>
     </div>
   </header>
@@ -416,12 +416,14 @@
 // ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const CURRENT_VERSION = 'v5.19';
+const CURRENT_VERSION = 'v5.20';
 
-// 🚢 SHIP FEED — aisstream.io shut down on 31 Dec 2026 and its keys no longer work.
-// While true, the app skips connecting and shows a "Ship feed offline" notice.
-// Set to false once a replacement feed is wired into connectAIS().
-const AIS_FEED_OFFLINE = true;
+// 🚢 SHIP FEED — aisstream.io shut down on 31 Dec 2026. Since v5.20 the app uses the
+// free, no-token Open Waters AIS stream (wss://ais.openwaters.io/v1/stream).
+// Set to true to stop connecting and show a "Ship feed offline" notice instead.
+const AIS_FEED_OFFLINE = false;
+const AIS_STREAM_URL = 'wss://ais.openwaters.io/v1/stream';
+const AIS_BBOX = [47.0, -122.8, 47.7, -122.2];   // [minLat, minLon, maxLat, maxLon] — southern Puget Sound
 
 // 🎄 CHRISTMAS MODE — blinking lights + Christmas jokes. Set to false after the holidays.
 const CHRISTMAS_MODE = true;
@@ -677,6 +679,8 @@ function renderVessels() {
   allSorted.forEach(v=>html+=cardHTML(v));
   if (!html) html = AIS_FEED_OFFLINE ? FEED_OFFLINE_MSG
                   : `<div style="padding:20px 14px;font-size:12px;color:var(--dim);">Waiting for vessel data...</div>`;
+  if (allSorted.length && aisAttributions.size)
+    html += `<div style="padding:10px 14px 16px 24px;font-size:10px;color:var(--dim);">Ship data: ${[...aisAttributions].join(' · ')}</div>`;
   document.getElementById('vesselList').innerHTML = html;
 }
 
@@ -836,19 +840,56 @@ function showFeedOffline() {
 
 function connectAIS() {
   if (AIS_FEED_OFFLINE) { showFeedOffline(); return; }
-  if (!aisKey) return;
-  if (wsConn) wsConn.close();
+  if (wsConn) { wsConn.onclose = null; wsConn.close(); }
   const dot=document.getElementById('connDot'), lbl=document.getElementById('connLabel');
-  dot.className='conn-dot'; lbl.textContent='Connecting...';
-  wsConn = new WebSocket('wss://stream.aisstream.io/v0/stream');
+  dot.className='conn-dot'; dot.style.background=''; lbl.textContent='Connecting...';
+  wsConn = new WebSocket(AIS_STREAM_URL);
   wsConn.onopen = ()=>{
-    wsConn.send(JSON.stringify({APIKey:aisKey,BoundingBoxes:[[[47.0,-122.8],[47.7,-122.2]]],FilterMessageTypes:['PositionReport','ShipStaticData']}));
-    dot.className='conn-dot live'; lbl.textContent='Live AIS feed';
+    // No token needed. snapshot:true replays the last known state of every vessel in the box.
+    wsConn.send(JSON.stringify({ type:'subscribe', bbox:[AIS_BBOX], snapshot:true }));
     document.getElementById('apiBanner').style.display='none';
   };
-  wsConn.onmessage = async evt=>{ try{ const txt = evt.data instanceof Blob ? await evt.data.text() : evt.data; processAIS(JSON.parse(txt)); }catch(e){ console.error('AIS parse error:',e); } };
-  wsConn.onerror   = ()=>{ dot.style.background='#dc2626'; lbl.textContent='Connection error'; };
-  wsConn.onclose   = ()=>{ if(aisKey) setTimeout(connectAIS,5000); };
+  wsConn.onmessage = async evt=>{
+    try {
+      const txt = evt.data instanceof Blob ? await evt.data.text() : evt.data;
+      const f = JSON.parse(txt);
+      if (f.type === 'ack' || f.type === 'welcome') {
+        dot.className='conn-dot live'; dot.style.background=''; lbl.textContent='Live AIS feed';
+      } else if (f.type === 'error') {
+        console.warn('Open Waters AIS error:', f);
+        dot.style.background='#dc2626'; lbl.textContent='Feed error';
+      } else if (f.type === 'event') {
+        dot.className='conn-dot live'; dot.style.background=''; lbl.textContent='Live AIS feed';
+        const m = openWatersToAisstream(f);
+        if (m) processAIS(m);
+      }
+    } catch(e) { console.error('AIS parse error:', e); }
+  };
+  wsConn.onerror = ()=>{ dot.style.background='#dc2626'; lbl.textContent='Connection error'; };
+  wsConn.onclose = ()=>{ setTimeout(connectAIS, 15000); };   // anonymous limit: 10 connects/min
+}
+
+// Open Waters credits (each event names its data source; shown under the ship list)
+const aisAttributions = new Set();
+
+// Translate an Open Waters /v1 "event" frame into the aisstream.io shape processAIS() expects.
+// Open Waters uses the same go-ais field names (Sog, Cog, NavigationalStatus, Name, Type, Destination).
+function openWatersToAisstream(e) {
+  if (!e.mmsi || !['PositionReport','ShipStaticData'].includes(e.msg_type)) return null;
+  if (e.attribution) aisAttributions.add(e.attribution);
+  const known = vessels[String(e.mmsi)] || {};
+  const lat = e.lat ?? known.lat, lon = e.lon ?? known.lng;
+  if (lat == null || lon == null) return null;   // no position heard yet
+  const payload = e.message || {};
+  return {
+    MessageType: e.msg_type,
+    Message: { [e.msg_type]: payload },
+    MetaData: {
+      MMSI: e.mmsi, latitude: lat, longitude: lon,
+      ShipName: e.msg_type === 'ShipStaticData' ? (payload.Name || '') : '',
+      time_utc: e.time,
+    },
+  };
 }
 let renderTimer = null;
 function scheduleRender() {
@@ -1564,7 +1605,7 @@ updateDaddy(); setInterval(updateDaddy, 30000);
 setInterval(rotateDaddyPhoto, 30000); // rotate photo every 30s
 fetchWeather(); setInterval(fetchWeather,600000);
 fetchWhales();  setInterval(fetchWhales,300000);
-if (AIS_FEED_OFFLINE) { showFeedOffline(); } else if (aisKey) { connectAIS(); } else { loadDemoData(); }
+if (AIS_FEED_OFFLINE) { showFeedOffline(); } else { vessels = {}; connectAIS(); }
 
 // Gentle demo drift
 setInterval(()=>{

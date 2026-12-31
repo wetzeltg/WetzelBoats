@@ -9,7 +9,7 @@ A live maritime and wildlife dashboard for the southern Puget Sound, focused on 
 ## What It Shows
 
 ### Vessel Traffic (left panel)
-> ⚠️ **Ship feed offline since v5.19.** aisstream.io shut down on 31 Dec 2026 and its API keys stopped working. With `AIS_FEED_OFFLINE = true` the app no longer tries to connect: the header shows "Ship feed offline" and the left panel explains why. Set it to `false` once a replacement feed is wired into `connectAIS()`. See **Replacing the Ship Feed** below.
+> 🚢 **Ship feed: Open Waters AIS (since v5.20).** aisstream.io shut down on 31 Dec 2026. The app now uses Open Waters AIS's free, no-token stream (`wss://ais.openwaters.io/v1/stream`). Setting `AIS_FEED_OFFLINE = true` stops connecting and shows a "Ship feed offline" notice instead. See **Replacing the Ship Feed** below.
 
 - Live AIS (Automatic Identification System) feed of all commercial vessels in southern Puget Sound
 - Vessels categorized as **Arriving**, **Departing**, **In Port** (docked at Port of Tacoma terminals), or **Anchored/Waiting** (at anchor in the water awaiting a berth)
@@ -117,7 +117,7 @@ Every 2 minutes the app fetches the live `index.html` from GitHub with cache-bus
 
 | Data | Source | API Key Required |
 |------|--------|-----------------|
-| Live vessel positions & data | ~~[AISStream.io](https://aisstream.io) WebSocket~~ — **service ended 31 Dec 2026**; replacement pending | — |
+| Live vessel positions & data | [Open Waters AIS](https://openwaters.io/api/ais/) WebSocket `/v1/stream` (aisstream.io ended 31 Dec 2026) | No (anonymous) |
 | Whale/orca sightings | [Acartia.io](https://acartia.io) — aggregates Orca Network data | Yes (free, hardcoded) |
 | Weather | [Open-Meteo](https://open-meteo.com) | No |
 | Ship photos | MarineTraffic (by MMSI, public thumbnails) | No |
@@ -137,10 +137,12 @@ let aisKey = localStorage.getItem('aisKey') || 'YOUR_AIS_KEY';
 const ACARTIA_KEY = 'YOUR_ACARTIA_KEY';
 
 // Auto-refresh version detection
-const CURRENT_VERSION = 'v5.19';
+const CURRENT_VERSION = 'v5.20';
 
-// Ship feed switch (aisstream.io retired)
-const AIS_FEED_OFFLINE = true;
+// Ship feed (Open Waters AIS, no token)
+const AIS_FEED_OFFLINE = false;
+const AIS_STREAM_URL = 'wss://ais.openwaters.io/v1/stream';
+const AIS_BBOX = [47.0, -122.8, 47.7, -122.2]; // [minLat, minLon, maxLat, maxLon]
 
 // Christmas lights + Christmas jokes
 const CHRISTMAS_MODE = true;
@@ -259,6 +261,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.20 | Ship feed switched to Open Waters AIS free no-token stream (`/v1/stream`, bbox subscribe with snapshot); translator keeps existing parsing; data credit shown under ship list; 15 s reconnect delay |
 | v5.19 | aisstream.io shut down 31 Dec 2026: added `AIS_FEED_OFFLINE` switch — stops reconnect attempts, header shows "Ship feed offline", left panel explains the outage, AISStream key banner hidden |
 | v5.18 | Christmas mode: blinking Christmas lights around the screen, Christmas jokes (built-in + icanhazdadjoke search), side-view Santa sleigh vessel icons, Santa hats on whale/orca icons, joke banner padded clear of lights. Trip updated: UA2731 arrives SEA Dec 19, AS293 to Macungie Dec 25 shown as next-trip announcement |
 | v5.17 | Updated flight schedule for October/November 2026 trip |
@@ -310,7 +313,15 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 ## Replacing the Ship Feed
 
-aisstream.io ended on 31 December 2026. Free options found (as of 31 Dec 2026):
+**Current feed (v5.20): Open Waters AIS, anonymous.** The app opens `wss://ais.openwaters.io/v1/stream` and sends `{"type":"subscribe","bbox":[[47.0,-122.8,47.7,-122.2]],"snapshot":true}`. `snapshot` replays the last known state of every vessel in the box on connect. Incoming `event` frames are translated by `openWatersToAisstream()` into the old aisstream.io shape, so `processAIS()` is unchanged (Open Waters uses the same go-ais field names: `Sog`, `Cog`, `NavigationalStatus`, `Name`, `Type`, `Destination`). Only `PositionReport` and `ShipStaticData` are used.
+
+- **Anonymous limits:** 2 concurrent streams per IP address (each open copy of the app uses one), 20 msg/s per stream, 100 sq° area, 10 connects/min. The app waits 15 s between reconnects.
+- **Attribution:** each event carries an `attribution` string; the app collects them and shows "Ship data: …" under the ship list.
+- **Terms:** anonymous access is free for non-commercial use.
+- **Coverage caveat:** Open Waters relayed AISHub and aisstream for worldwide coverage; Puget Sound coverage after 1 Jan 2027 depends on receivers in the area.
+- **Browser User-Agent:** Open Waters' docs say every request needs a `User-Agent` naming the app. A browser can't set that header itself, so if connections are refused, contact Open Waters.
+
+Free options found (as of 31 Dec 2026):
 
 | Option | Cost | Notes |
 |--------|------|-------|
@@ -323,7 +334,7 @@ aisstream.io ended on 31 December 2026. Free options found (as of 31 Dec 2026):
 
 ## Known Limitations
 
-- **Ship feed** — offline since 31 Dec 2026 (aisstream.io shut down); replacement pending
+- **Ship feed** — Open Waters AIS anonymous stream: max 2 devices open at once per network, Puget Sound coverage depends on local receivers
 - **Cargo data** — AIS does not transmit cargo contents; ship type gives a general indicator
 - **Vessel enrichment** — VesselFinder/MyShipTracking lookups via CORS proxy are best-effort
 - **Static data lag** — Type, Flag, Destination fields take up to 15 minutes for new vessels
