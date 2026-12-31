@@ -9,6 +9,8 @@ A live maritime and wildlife dashboard for the southern Puget Sound, focused on 
 ## What It Shows
 
 ### Vessel Traffic (left panel)
+> ⚠️ **Ship feed offline since v5.19.** aisstream.io shut down on 31 Dec 2026 and its API keys stopped working. With `AIS_FEED_OFFLINE = true` the app no longer tries to connect: the header shows "Ship feed offline" and the left panel explains why. Set it to `false` once a replacement feed is wired into `connectAIS()`. See **Replacing the Ship Feed** below.
+
 - Live AIS (Automatic Identification System) feed of all commercial vessels in southern Puget Sound
 - Vessels categorized as **Arriving**, **Departing**, **In Port** (docked at Port of Tacoma terminals), or **Anchored/Waiting** (at anchor in the water awaiting a berth)
 - Ship cards show vessel name, photo (from MarineTraffic), type, flag, origin/destination, and speed
@@ -115,7 +117,7 @@ Every 2 minutes the app fetches the live `index.html` from GitHub with cache-bus
 
 | Data | Source | API Key Required |
 |------|--------|-----------------|
-| Live vessel positions & data | [AISStream.io](https://aisstream.io) WebSocket | Yes (free, hardcoded) |
+| Live vessel positions & data | ~~[AISStream.io](https://aisstream.io) WebSocket~~ — **service ended 31 Dec 2026**; replacement pending | — |
 | Whale/orca sightings | [Acartia.io](https://acartia.io) — aggregates Orca Network data | Yes (free, hardcoded) |
 | Weather | [Open-Meteo](https://open-meteo.com) | No |
 | Ship photos | MarineTraffic (by MMSI, public thumbnails) | No |
@@ -135,7 +137,10 @@ let aisKey = localStorage.getItem('aisKey') || 'YOUR_AIS_KEY';
 const ACARTIA_KEY = 'YOUR_ACARTIA_KEY';
 
 // Auto-refresh version detection
-const CURRENT_VERSION = 'v5.18';
+const CURRENT_VERSION = 'v5.19';
+
+// Ship feed switch (aisstream.io retired)
+const AIS_FEED_OFFLINE = true;
 
 // Christmas lights + Christmas jokes
 const CHRISTMAS_MODE = true;
@@ -254,6 +259,7 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 | Version | Changes |
 |---------|---------|
+| v5.19 | aisstream.io shut down 31 Dec 2026: added `AIS_FEED_OFFLINE` switch — stops reconnect attempts, header shows "Ship feed offline", left panel explains the outage, AISStream key banner hidden |
 | v5.18 | Christmas mode: blinking Christmas lights around the screen, Christmas jokes (built-in + icanhazdadjoke search), side-view Santa sleigh vessel icons, Santa hats on whale/orca icons, joke banner padded clear of lights. Trip updated: UA2731 arrives SEA Dec 19, AS293 to Macungie Dec 25 shown as next-trip announcement |
 | v5.17 | Updated flight schedule for October/November 2026 trip |
 | v5.16 | Updated flight schedule for July 2026 trip |
@@ -302,8 +308,22 @@ Add `navigator.wakeLock.request('screen')` to keep the screen on while the app i
 
 ---
 
+## Replacing the Ship Feed
+
+aisstream.io ended on 31 December 2026. Free options found (as of 31 Dec 2026):
+
+| Option | Cost | Notes |
+|--------|------|-------|
+| **AISHub** | Free | Must run your own AIS receiver and share its feed: ≥10 vessels and ≥90% uptime (7-day averages), ≤60 s downsampling, ≤10 s delay. API limited to 1 request/minute. Must credit "Data: AISHub contributors". Raw data can't be passed on to others. |
+| **Open Waters AIS** | Free personal token | aisstream-compatible (`wss://ais.openwaters.io/v0/stream`, token as `APIKey`). Limits: 2 streams, 50 msg/s, ~20°×20° box. Global coverage came from AISHub/aisstream relays, so Puget Sound coverage after 1 Jan 2027 is unconfirmed. |
+| **AISWire** | Free personal key (1 connection) | aisstream-compatible (`wss://stream.aiswire.com/v0/stream`). Coverage currently Charleston, SC only. |
+| **Own receiver** | Hardware only | RTL-SDR or dAISy HAT + Raspberry Pi + VHF antenna, ~10–30 nm range. Also qualifies for AISHub. |
+
+---
+
 ## Known Limitations
 
+- **Ship feed** — offline since 31 Dec 2026 (aisstream.io shut down); replacement pending
 - **Cargo data** — AIS does not transmit cargo contents; ship type gives a general indicator
 - **Vessel enrichment** — VesselFinder/MyShipTracking lookups via CORS proxy are best-effort
 - **Static data lag** — Type, Flag, Destination fields take up to 15 minutes for new vessels
